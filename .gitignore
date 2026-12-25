@@ -1,0 +1,34 @@
+# Ignore Python virtual environments
+.venv/
+venv/
+
+# Ignore Python-generated cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# Ignore environment files containing passwords and API keys
+.env
+.env.*
+
+# Allow safe environment configuration templates
+!.env.example
+
+# Ignore frontend dependencies
+node_modules/
+
+# Ignore frontend build files
+dist/
+build/
+
+# Ignore macOS system files
+.DS_Store
+
+# Ignore local VS Code settings
+.vscode/
+
+# Ignore application logs
+*.log
+
+# Ignore Python testing cache
+.pytest_cache/
