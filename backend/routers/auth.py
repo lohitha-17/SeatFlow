@@ -17,6 +17,15 @@ from backend.schemas.user import UserCreate, UserResponse
 # Import our password hashing function
 from backend.security import hash_password
 
+# Import the SQLAlchemy tool for retrieving database records
+from sqlalchemy import select
+
+# Import our login and token response schemas
+from backend.schemas.user import UserLogin, TokenResponse
+
+# Import password verification and token generation functions
+from backend.security import verify_password, create_access_token
+
 
 # Create a router for authentication endpoints
 router = APIRouter(
@@ -81,3 +90,45 @@ def register_user(
 
         # Return only the safe public user information
         return UserResponse.model_validate(new_user)
+
+
+    # Create a dummy hash to reduce login timing differences
+# between existing and non-existing accounts
+DUMMY_HASH = hash_password("unused-dummy-password")
+
+
+# Create the login endpoint
+@router.post("/login", response_model=TokenResponse)
+def login_user(
+    credentials: UserLogin,
+    db: Session = Depends(get_db)
+):
+    # Convert the email to lowercase for consistent searching
+    email = credentials.email.lower()
+
+    # Search for the registered user in PostgreSQL
+    user = db.scalar(
+        select(User).where(User.email == email)
+    )
+
+    # Use a dummy hash if the account does not exist
+    stored_hash = user.password_hash if user else DUMMY_HASH
+
+    # Verify the entered password against the stored hash
+    password_valid = verify_password(
+        credentials.password.get_secret_value(),
+        stored_hash
+    )
+
+    # Reject invalid login credentials
+    if user is None or not password_valid:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    # Generate a JWT access token for the authenticated user
+    access_token = create_access_token(user.id)
+
+    # Return the access token to the user
+    return TokenResponse(access_token=access_token)

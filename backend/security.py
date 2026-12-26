@@ -1,6 +1,16 @@
 # Import the password hashing utility
 from pwdlib import PasswordHash
 
+# Import tools to access environment variables
+import os
+from dotenv import load_dotenv
+
+# Import tools to calculate token expiration
+from datetime import datetime, timedelta, timezone
+
+# Import the JWT library for token generation
+import jwt
+
 
 # Initialize the recommended password hashing algorithm (Argon2)
 password_hasher = PasswordHash.recommended()
@@ -18,3 +28,38 @@ def verify_password(password: str, hashed_password: str) -> bool:
 
     # Return True if the password matches, otherwise False
     return password_hasher.verify(password, hashed_password)
+
+
+# Load environment variables from the .env file
+load_dotenv()
+
+# Retrieve our private JWT secret key
+SECRET_KEY = os.environ["JWT_SECRET_KEY"]
+
+# Define the algorithm used to sign tokens
+ALGORITHM = "HS256"
+
+# Set access tokens to expire after 30 minutes
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+
+# Generate an access token for a logged-in user
+def create_access_token(user_id: int) -> str:
+
+    # Get the current time in UTC
+    now = datetime.now(timezone.utc)
+
+    # Calculate when the token should expire
+    expiration = now + timedelta(
+        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+    )
+
+    # Define the information stored inside the token
+    payload = {
+        "sub": str(user_id),
+        "iat": now,
+        "exp": expiration
+    }
+
+    # Sign and return the access token
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
