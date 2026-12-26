@@ -63,3 +63,25 @@ def create_access_token(user_id: int) -> str:
 
     # Sign and return the access token
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+# Verify a JWT access token and retrieve the user's ID
+def verify_access_token(token: str) -> int | None:
+
+    try:
+        # Verify the token's signature and expiration
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+            options={"require": ["sub", "iat", "exp"]}
+        )
+
+        # Extract the user ID stored inside the token
+        user_id = payload["sub"]
+
+        # Convert the user ID from a string to an integer
+        return int(user_id)
+
+    # Reject expired, invalid or malformed tokens
+    except (jwt.InvalidTokenError, ValueError, TypeError):
+        return None

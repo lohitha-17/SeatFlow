@@ -26,6 +26,9 @@ from backend.schemas.user import UserLogin, TokenResponse
 # Import password verification and token generation functions
 from backend.security import verify_password, create_access_token
 
+# Import the dependency that verifies the logged-in user
+from backend.dependencies import get_current_user
+
 
 # Create a router for authentication endpoints
 router = APIRouter(
@@ -132,3 +135,12 @@ def login_user(
 
     # Return the access token to the user
     return TokenResponse(access_token=access_token)
+
+# Create a protected endpoint to retrieve the user's profile
+@router.get("/me", response_model=UserResponse)
+def get_my_profile(
+    current_user: User = Depends(get_current_user)
+):
+    # Return the authenticated user's profile
+    # UserResponse excludes sensitive information
+    return current_user
