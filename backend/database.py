@@ -49,3 +49,19 @@ SessionLocal = sessionmaker(
 # SQLAlchemy uses this to keep track of our table definitions
 class Base(DeclarativeBase):
     pass
+
+
+# Provide a database session for each API request
+def get_db():
+
+    # Create a new database session
+    db = SessionLocal()
+
+    try:
+        # Make the session available to the API endpoint
+        yield db
+
+    finally:
+        # Close the session after the request finishes
+        # This prevents unnecessary database resource usage
+        db.close()

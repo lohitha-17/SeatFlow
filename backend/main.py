@@ -1,13 +1,21 @@
-# Import FastAPI to create our web application
+# Import FastAPI to create our backend application
 from fastapi import FastAPI
 
-# Create our backend application and set its title
+# Import our authentication router
+from backend.routers import auth
+
+
+# Initialize the SeatFlow backend application
 app = FastAPI(title="SeatFlow API")
 
 
-# Define the endpoint that responds to GET requests at "/"
+# Register authentication endpoints with FastAPI
+app.include_router(auth.router)
+
+
+# Define the home endpoint
 @app.get("/")
-# Define the function that handles this request
 def home():
-    # Return a welcome message that FastAPI converts into JSON
+
+    # Return a welcome message in JSON format
     return {"message": "Welcome to SeatFlow API"}
