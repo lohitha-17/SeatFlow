@@ -8,8 +8,8 @@ from dotenv import load_dotenv
 # Import tools to configure the database connection
 from sqlalchemy import create_engine, URL
 
-# Import the tool that creates database sessions
-from sqlalchemy.orm import sessionmaker
+# Import tools for database sessions and model definitions
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 
 # Locate the .env file in the SeatFlow root directory
@@ -43,3 +43,9 @@ SessionLocal = sessionmaker(
     autoflush=False,
     autocommit=False
 )
+
+
+# Create a shared base class for all database models
+# SQLAlchemy uses this to keep track of our table definitions
+class Base(DeclarativeBase):
+    pass
