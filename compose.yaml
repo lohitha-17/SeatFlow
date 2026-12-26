@@ -1,0 +1,33 @@
+# Define the services Docker will manage
+services:
+
+  # Configure our PostgreSQL database
+  db:
+
+    # Use PostgreSQL version 17
+    image: postgres:17-alpine
+
+    # Give our database container a recognizable name
+    container_name: seatflow_db
+
+    # Restart automatically unless manually stopped
+    restart: unless-stopped
+
+    # Configure database credentials
+    environment:
+      POSTGRES_USER: seatflow_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
+      POSTGRES_DB: seatflow_db
+
+
+    # Use port 5433 on Mac to avoid port conflicts
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    # Preserve database data when the container is recreated
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+# Create persistent storage for PostgreSQL
+volumes:
+  postgres_data:
