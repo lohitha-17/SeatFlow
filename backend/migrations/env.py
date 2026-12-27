@@ -23,6 +23,9 @@ from backend.database import Base, engine
 
 # Import the User model so Alembic detects the users table
 from backend.models.user import User
+
+# Import the Event model so Alembic detects the events table
+from backend.models.event import Event
 # Allow Alembic to detect changes in our database models
 target_metadata = Base.metadata
 

@@ -1,16 +1,19 @@
 # Import FastAPI to create our backend application
 from fastapi import FastAPI
 
-# Import our authentication router
-from backend.routers import auth
+# Import authentication and event management routers
+from backend.routers import auth, events
 
 
 # Initialize the SeatFlow backend application
 app = FastAPI(title="SeatFlow API")
 
 
-# Register authentication endpoints with FastAPI
+# Register authentication endpoints
 app.include_router(auth.router)
+
+# Register event management endpoints
+app.include_router(events.router)
 
 
 # Define the home endpoint
