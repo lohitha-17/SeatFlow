@@ -1,0 +1,40 @@
+/* Import Tailwind CSS */
+@import "tailwindcss";
+
+/* Define SeatFlow's design system */
+@theme {
+  /* Primary brand color — Indigo */
+  --color-primary: #4f46e5;
+
+  /* Darker shade for interactive elements */
+  --color-primary-dark: #4338ca;
+
+  /* Main application background */
+  --color-background: #f8fafc;
+
+  /* Background for cards and containers */
+  --color-surface: #ffffff;
+
+  /* Primary text color */
+  --color-heading: #0f172a;
+
+  /* Secondary text color */
+  --color-muted: #64748b;
+
+  /* Borders and dividers */
+  --color-border: #e2e8f0;
+}
+
+/* Apply default styling across the application */
+@layer base {
+  body {
+    @apply bg-background text-heading antialiased;
+    font-family: system-ui, sans-serif;
+    margin: 0;
+  }
+
+  /* Display a pointer for clickable buttons */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
