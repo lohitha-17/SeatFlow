@@ -5,7 +5,7 @@ import { useState } from "react"
 import type { FormEvent } from "react"
 
 // Import navigation components from React Router
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 
 // Import icons for the login interface
 import { Ticket, Mail, Lock, LoaderCircle } from "lucide-react"
@@ -35,6 +35,7 @@ export default function Login({ onLogin }: LoginProps) {
 
   // Enable programmatic navigation between pages
   const navigate = useNavigate()
+  const { state } = useLocation()
 
   // Handle login form submission
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -60,7 +61,13 @@ export default function Login({ onLogin }: LoginProps) {
       onLogin(response.access_token)
 
       // Redirect the authenticated user to the homepage
-      navigate("/", { replace: true })
+      // Only return to an internal event route after authentication.
+      const eventId = state?.eventId
+      if (Number.isInteger(eventId) && eventId > 0) {
+        navigate(`/events/${eventId}#seats`, { replace: true, state })
+      } else {
+        navigate("/", { replace: true })
+      }
 
     } catch (error) {
 
@@ -190,7 +197,14 @@ export default function Login({ onLogin }: LoginProps) {
         </form>
 
         {/* Navigation back to event discovery */}
-        <div className="mt-6 text-center">
+        <p className="mt-6 text-center text-sm text-slate-500">
+          New to SeatFlow?{" "}
+          <Link to="/register" state={state} className="font-semibold text-indigo-600 hover:underline">
+            Create account
+          </Link>
+        </p>
+
+        <div className="mt-4 text-center">
           <Link
             to="/"
             className="text-sm font-medium text-indigo-600 hover:text-indigo-800"

@@ -1,3 +1,4 @@
+import SeatSelection from './SeatSelection'
 // Import routing tools for navigation and URL parameters
 import { Link, useParams } from 'react-router-dom'
 
@@ -50,7 +51,12 @@ async function fetchEvent(
 
 
 // Create the Event Details page
-export default function EventDetails() {
+interface EventDetailsProps {
+  token: string | null
+  onExpired: () => void
+}
+
+export default function EventDetails({ token, onExpired }: EventDetailsProps) {
 
   // Extract the event ID from the browser URL
   const { eventId } = useParams()
@@ -276,22 +282,23 @@ export default function EventDetails() {
             </div>
 
 
-            {/* Seat selection will be implemented later */}
-            <button
-              disabled
-              className="w-full mt-8 bg-primary text-white py-3 rounded-xl font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+            <a
+              href="#seats"
+              className="block text-center mt-8 bg-primary hover:bg-primary-dark text-white py-3 rounded-xl font-semibold"
             >
-              Select Seats
-            </button>
-
-            <p className="text-center text-xs text-muted mt-3">
-              Seat selection coming soon
-            </p>
+              Select seats
+            </a>
 
           </aside>
 
         </div>
 
+        <SeatSelection
+          key={event.id}
+          eventId={event.id}
+          token={token}
+          onExpired={onExpired}
+        />
       </main>
 
     </div>

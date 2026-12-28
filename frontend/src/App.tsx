@@ -17,6 +17,9 @@ import {
 // Import the login page
 import Login from './pages/Login'
 
+// Import the registration page
+import Register from './pages/Register'
+
 // Import the event details page
 import EventDetails from './pages/EventDetails'
 
@@ -108,7 +111,7 @@ function EventCard({ event }: { event: Event }) {
       className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm hover:shadow-xl motion-safe:transition motion-safe:hover:-translate-y-1 focus-visible:ring-4 focus-visible:ring-indigo-400"
     >
 
-      {/* Display the event cover at the top */}
+      {/* Display the event cover image */}
       <EventCover name={event.name} />
 
       {/* Event information container */}
@@ -127,7 +130,7 @@ function EventCard({ event }: { event: Event }) {
         {/* Align the date and venue toward the bottom */}
         <div className="mt-auto space-y-3 text-muted">
 
-          {/* Display the date in the user's local time zone */}
+          {/* Display the event date in the user's local time zone */}
           <div className="flex items-center gap-2">
 
             <CalendarDays
@@ -169,7 +172,7 @@ function EventCard({ event }: { event: Event }) {
 
 
 // Main event discovery page
-// Receive the authentication status from the parent component
+// Receive authentication status from the parent component
 function EventDiscovery({ signedIn }: { signedIn: boolean }) {
 
   // Store the user's search input
@@ -202,7 +205,7 @@ function EventDiscovery({ signedIn }: { signedIn: boolean }) {
       {/* Navigation bar */}
       <header className="border-b border-border bg-white">
 
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-6 py-5">
 
           {/* SeatFlow ticket icon */}
           <Ticket
@@ -215,14 +218,29 @@ function EventDiscovery({ signedIn }: { signedIn: boolean }) {
             Seat<span className="text-primary">Flow</span>
           </span>
 
-          {/* Display the sign-in link for unauthenticated users */}
+          {/* Display authentication links for signed-out users */}
           {!signedIn && (
-            <Link
-              to="/login"
-              className="ml-auto font-semibold text-primary hover:underline"
-            >
-              Sign in
-            </Link>
+
+            <nav className="ml-auto flex items-center gap-4 text-sm font-semibold">
+
+              {/* Navigate to the login page */}
+              <Link
+                to="/login"
+                className="text-primary hover:underline"
+              >
+                Sign in
+              </Link>
+
+              {/* Navigate to the registration page */}
+              <Link
+                to="/register"
+                className="rounded-lg bg-primary px-4 py-2 text-white"
+              >
+                Create account
+              </Link>
+
+            </nav>
+
           )}
 
         </div>
@@ -285,6 +303,7 @@ function EventDiscovery({ signedIn }: { signedIn: boolean }) {
 
         {/* Error state when the API request fails */}
         {isError && (
+
           <div className="py-10 text-center">
 
             <p role="alert" className="text-red-600">
@@ -300,6 +319,7 @@ function EventDiscovery({ signedIn }: { signedIn: boolean }) {
             </button>
 
           </div>
+
         )}
 
 
@@ -308,10 +328,12 @@ function EventDiscovery({ signedIn }: { signedIn: boolean }) {
 
           {/* Render a reusable card for each event */}
           {filteredEvents.map((event) => (
+
             <EventCard
               key={event.id}
               event={event}
             />
+
           ))}
 
         </div>
@@ -319,11 +341,15 @@ function EventDiscovery({ signedIn }: { signedIn: boolean }) {
 
         {/* Empty state when no matching events are available */}
         {!isLoading && !isError && filteredEvents.length === 0 && (
+
           <p role="status" className="py-12 text-center text-muted">
+
             {term
               ? 'No events found. Try another search.'
               : 'No upcoming events yet.'}
+
           </p>
+
         )}
 
       </main>
@@ -349,6 +375,7 @@ export default function App() {
 
         {/* Display the authenticated session status */}
         {accessToken && (
+
           <div className="flex items-center justify-between bg-indigo-50 px-6 py-3 text-sm text-indigo-700">
 
             <span>
@@ -365,10 +392,11 @@ export default function App() {
             </button>
 
           </div>
+
         )}
 
 
-        {/* Define application routes */}
+        {/* All application routes belong inside Routes */}
         <Routes>
 
           {/* Homepage displaying upcoming events */}
@@ -382,13 +410,24 @@ export default function App() {
           {/* Dynamic route for individual event details */}
           <Route
             path="/events/:eventId"
-            element={<EventDetails />}
+            element={
+              <EventDetails
+                token={accessToken}
+                onExpired={() => setAccessToken(null)}
+              />
+            }
           />
 
-          {/* User authentication page */}
+          {/* User login page */}
           <Route
             path="/login"
             element={<Login onLogin={setAccessToken} />}
+          />
+
+          {/* User registration page */}
+          <Route
+            path="/register"
+            element={<Register />}
           />
 
         </Routes>
