@@ -14,7 +14,10 @@ import {
   useQuery,
 } from '@tanstack/react-query'
 
-// Import our event details page
+// Import the login page
+import Login from './pages/Login'
+
+// Import the event details page
 import EventDetails from './pages/EventDetails'
 
 
@@ -36,6 +39,7 @@ interface Event {
 
 // Retrieve upcoming events through the Vite proxy
 async function fetchEvents(): Promise<Event[]> {
+
   const response = await fetch('/api/events?limit=100')
 
   // Handle unsuccessful API requests
@@ -58,13 +62,15 @@ function EventCover({ name }: { name: string }) {
   let category = 'Live Event'
   let photo = '1501386761578-eac5c94b800a'
 
-  // Select an appropriate image based on the event name
+  // Select a temporary image based on the event name
   if (title.includes('music')) {
     category = 'Music'
     photo = '1493225457124-a3eb161ffa5f'
+
   } else if (title.includes('conference')) {
     category = 'Technology'
     photo = '1540575467063-178a50c2df87'
+
   } else if (title.includes('comedy')) {
     category = 'Comedy'
     photo = '1475721027785-f74eccf877e2'
@@ -121,7 +127,7 @@ function EventCard({ event }: { event: Event }) {
         {/* Align the date and venue toward the bottom */}
         <div className="mt-auto space-y-3 text-muted">
 
-          {/* Display event date in the user's local timezone */}
+          {/* Display the date in the user's local time zone */}
           <div className="flex items-center gap-2">
 
             <CalendarDays
@@ -141,7 +147,7 @@ function EventCard({ event }: { event: Event }) {
 
           </div>
 
-          {/* Display event venue */}
+          {/* Display the event venue */}
           <div className="flex items-center gap-2">
 
             <MapPin
@@ -163,7 +169,8 @@ function EventCard({ event }: { event: Event }) {
 
 
 // Main event discovery page
-function EventDiscovery() {
+// Receive the authentication status from the parent component
+function EventDiscovery({ signedIn }: { signedIn: boolean }) {
 
   // Store the user's search input
   const [search, setSearch] = useState('')
@@ -197,6 +204,7 @@ function EventDiscovery() {
 
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-5">
 
+          {/* SeatFlow ticket icon */}
           <Ticket
             className="text-primary"
             size={32}
@@ -206,6 +214,16 @@ function EventDiscovery() {
           <span className="text-2xl font-bold tracking-tight">
             Seat<span className="text-primary">Flow</span>
           </span>
+
+          {/* Display the sign-in link for unauthenticated users */}
+          {!signedIn && (
+            <Link
+              to="/login"
+              className="ml-auto font-semibold text-primary hover:underline"
+            >
+              Sign in
+            </Link>
+          )}
 
         </div>
 
@@ -265,7 +283,7 @@ function EventDiscovery() {
           </p>
         )}
 
-        {/* Error state if the API request fails */}
+        {/* Error state when the API request fails */}
         {isError && (
           <div className="py-10 text-center">
 
@@ -299,7 +317,7 @@ function EventDiscovery() {
         </div>
 
 
-        {/* Empty state when no events are available */}
+        {/* Empty state when no matching events are available */}
         {!isLoading && !isError && filteredEvents.length === 0 && (
           <p role="status" className="py-12 text-center text-muted">
             {term
@@ -315,15 +333,40 @@ function EventDiscovery() {
 }
 
 
-// Main application component
+// Root component of the SeatFlow application
 export default function App() {
 
+  // Store the JWT access token in React memory
+  const [accessToken, setAccessToken] = useState<string | null>(null)
+
   return (
+
     // Provide API caching across the application
     <QueryClientProvider client={queryClient}>
 
       {/* Enable browser-based navigation */}
       <BrowserRouter>
+
+        {/* Display the authenticated session status */}
+        {accessToken && (
+          <div className="flex items-center justify-between bg-indigo-50 px-6 py-3 text-sm text-indigo-700">
+
+            <span>
+              Signed in
+            </span>
+
+            {/* Remove the access token when signing out */}
+            <button
+              type="button"
+              onClick={() => setAccessToken(null)}
+              className="font-semibold hover:underline"
+            >
+              Sign out
+            </button>
+
+          </div>
+        )}
+
 
         {/* Define application routes */}
         <Routes>
@@ -331,13 +374,21 @@ export default function App() {
           {/* Homepage displaying upcoming events */}
           <Route
             path="/"
-            element={<EventDiscovery />}
+            element={
+              <EventDiscovery signedIn={Boolean(accessToken)} />
+            }
           />
 
           {/* Dynamic route for individual event details */}
           <Route
             path="/events/:eventId"
             element={<EventDetails />}
+          />
+
+          {/* User authentication page */}
+          <Route
+            path="/login"
+            element={<Login onLogin={setAccessToken} />}
           />
 
         </Routes>
