@@ -1,11 +1,15 @@
 export interface SeatMap {
   rows: string[][]
   held: string[]
+  booked: string[]
+  unit_cents: number
   closed: boolean
   hold_minutes: number
 }
 
 interface Hold {
+  hold_id: string
+  amount_cents: number
   seats: string[]
   expires_at: string
 }

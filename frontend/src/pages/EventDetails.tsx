@@ -295,6 +295,9 @@ export default function EventDetails({ token, onExpired }: EventDetailsProps) {
 
         <SeatSelection
           key={event.id}
+          eventName={event.name}
+          venue={event.venue}
+          startsAt={event.starts_at}
           eventId={event.id}
           token={token}
           onExpired={onExpired}

@@ -26,6 +26,7 @@ from backend.models.user import User
 
 # Import the Event model so Alembic detects the events table
 from backend.models.event import Event
+from backend.models.payment import Payment, Booking
 from backend.models.reservation import Reservation
 
 # Allow Alembic to detect changes in our database models

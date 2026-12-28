@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 
 # Import authentication and event management routers
-from backend.routers import auth, events, reservations
+from backend.routers import auth, events, reservations, payments
 
 
 # Initialize the SeatFlow backend application
@@ -15,6 +15,7 @@ app.include_router(auth.router)
 # Register event management endpoints
 app.include_router(events.router)
 app.include_router(reservations.router)
+app.include_router(payments.router)
 
 
 # Define the home endpoint

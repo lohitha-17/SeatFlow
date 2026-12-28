@@ -12,6 +12,7 @@ from backend.dependencies import get_current_user
 
 # Import our Event and User database models
 from backend.models.event import Event
+from backend.models.payment import Payment
 from backend.models.user import User
 
 # Import our event validation and response schemas
@@ -181,7 +182,7 @@ def delete_event(
     current_user: User = Depends(get_current_user)
 ):
     # Retrieve the event from PostgreSQL
-    event = db.get(Event, event_id)
+    event = db.get(Event, event_id, with_for_update=True)
 
     # Return 404 if the requested event does not exist
     if event is None:
@@ -197,6 +198,10 @@ def delete_event(
             status_code=403,
             detail="You are not authorized to delete this event"
         )
+
+    # Payment records retain their event reference for reconciliation.
+    if db.scalar(select(Payment.id).where(Payment.event_id == event_id).limit(1)):
+        raise HTTPException(409, "Events with payment records cannot be deleted.")
 
     # Mark the event for deletion
     db.delete(event)

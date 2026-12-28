@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -22,10 +23,14 @@ class ReservationCreate(BaseModel):
 class ReservationResponse(BaseModel):
     seats: list[str]
     expires_at: datetime
+    hold_id: UUID
+    amount_cents: int
 
 
 class SeatMap(BaseModel):
     rows: list[list[str]]
     held: list[str]
+    booked: list[str]
+    unit_cents: int
     closed: bool
     hold_minutes: int

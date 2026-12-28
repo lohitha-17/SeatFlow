@@ -63,7 +63,9 @@ export default function Login({ onLogin }: LoginProps) {
       // Redirect the authenticated user to the homepage
       // Only return to an internal event route after authentication.
       const eventId = state?.eventId
-      if (Number.isInteger(eventId) && eventId > 0) {
+      if (/^\/payment\/(success|cancel)\/[a-f0-9-]{36}$/.test(state?.paymentPath)) {
+        navigate(state.paymentPath, { replace: true })
+      } else if (Number.isInteger(eventId) && eventId > 0) {
         navigate(`/events/${eventId}#seats`, { replace: true, state })
       } else {
         navigate("/", { replace: true })

@@ -1,5 +1,6 @@
 // Import React's state management hook
-import { useState } from 'react'
+import PaymentResult from './pages/PaymentResult'
+import { useEffect, useState } from 'react'
 
 // Import icons for the user interface
 import { CalendarDays, MapPin, Search, Ticket } from 'lucide-react'
@@ -363,7 +364,13 @@ function EventDiscovery({ signedIn }: { signedIn: boolean }) {
 export default function App() {
 
   // Store the JWT access token in React memory
-  const [accessToken, setAccessToken] = useState<string | null>(null)
+  const [accessToken, setAccessToken] = useState<string | null>(() =>
+    sessionStorage.getItem('seatflow.checkout')
+  )
+
+  useEffect(() => {
+    sessionStorage.removeItem('seatflow.checkout')
+  }, [])
 
   return (
 
@@ -385,7 +392,11 @@ export default function App() {
             {/* Remove the access token when signing out */}
             <button
               type="button"
-              onClick={() => setAccessToken(null)}
+              onClick={() => {
+                sessionStorage.removeItem('seatflow.checkout')
+                queryClient.removeQueries({ queryKey: ['payment'] })
+                setAccessToken(null)
+              }}
               className="font-semibold hover:underline"
             >
               Sign out
@@ -417,6 +428,9 @@ export default function App() {
               />
             }
           />
+
+          <Route path="/payment/success/:paymentId" element={<PaymentResult token={accessToken} />} />
+          <Route path="/payment/cancel/:paymentId" element={<PaymentResult token={accessToken} cancelling />} />
 
           {/* User login page */}
           <Route
