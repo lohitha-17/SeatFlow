@@ -22,7 +22,7 @@ def create_test_user(client, name):
     email = f"{name.lower()}-{uuid4().hex}@example.com"
 
     # Use a temporary password exclusively for testing
-    password = "TemporaryTest123!"
+    password = uuid4().hex
 
     # Register the test user
     response = client.post("/auth/register", json={
@@ -77,12 +77,12 @@ def test_event_lifecycle(monkeypatch):
             with TestClient(app) as client:
 
                 # Create temporary organizer and secondary accounts
-                lohi = create_test_user(client, "Lohi")
-                john = create_test_user(client, "John")
+                organizer = create_test_user(client, "Organizer")
+                attendee = create_test_user(client, "Attendee")
 
                 # Prepare an event scheduled 30 days from today
                 event_data = {
-                    "name": "Lohi Tech Summit",
+                    "name": "Demo Tech Summit",
                     "description": "Conference on modern software engineering.",
                     "venue": "New York Convention Center",
                     "starts_at": (
@@ -91,9 +91,9 @@ def test_event_lifecycle(monkeypatch):
                     ).isoformat()
                 }
 
-                # TEST 1: Lohi creates an event
+                # TEST 1: Organizer creates an event
                 response = client.post(
-                    "/events", json=event_data, headers=lohi
+                    "/events", json=event_data, headers=organizer
                 )
                 assert response.status_code == 201
 
@@ -104,31 +104,31 @@ def test_event_lifecycle(monkeypatch):
                 # TEST 2: Retrieve the created event
                 response = client.get(url)
                 assert response.status_code == 200
-                assert response.json()["name"] == "Lohi Tech Summit"
+                assert response.json()["name"] == "Demo Tech Summit"
 
-                # TEST 3: Lohi updates her own event
+                # TEST 3: Organizer updates her own event
                 response = client.patch(
                     url,
                     json={"venue": "Chicago Convention Center"},
-                    headers=lohi
+                    headers=organizer
                 )
                 assert response.status_code == 200
                 assert response.json()["venue"] == "Chicago Convention Center"
 
-                # TEST 4: John cannot modify Lohi's event
+                # TEST 4: Attendee cannot modify Organizer's event
                 response = client.patch(
                     url,
                     json={"venue": "Unauthorized Venue"},
-                    headers=john
+                    headers=attendee
                 )
                 assert response.status_code == 403
 
-                # TEST 5: John cannot delete Lohi's event
-                response = client.delete(url, headers=john)
+                # TEST 5: Attendee cannot delete Organizer's event
+                response = client.delete(url, headers=attendee)
                 assert response.status_code == 403
 
-                # TEST 6: Lohi deletes her own event
-                response = client.delete(url, headers=lohi)
+                # TEST 6: Organizer deletes her own event
+                response = client.delete(url, headers=organizer)
                 assert response.status_code == 204
 
                 # TEST 7: Deleted event should no longer exist

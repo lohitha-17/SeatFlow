@@ -12,7 +12,7 @@ __pycache__/
 .env.*
 
 # Allow safe environment configuration templates
-!.env.example
+!/.env.example
 
 # Ignore frontend dependencies
 node_modules/
@@ -32,3 +32,25 @@ build/
 
 # Ignore Python testing cache
 .pytest_cache/
+
+# Local credentials and private key material
+.stripe/
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+
+# Local database exports, test output and recording drafts
+*.dump
+*.sql.gz
+.coverage
+htmlcov/
+coverage/
+playwright-report/
+test-results/
+recordings/
+*.mov
+*.mp4
+*.webm
