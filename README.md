@@ -233,3 +233,35 @@ npm --prefix frontend run build
 Tests use PostgreSQL. The event lifecycle test rolls back an outer transaction. Reservation and payment tests use temporary schemas so separate connections can observe real commits. Stripe API calls are mocked and synthetic webhook signatures are checked by the SDK. The suite does not make payments or measure production throughput.
 
 For a focused walkthrough, see the [reservation race](backend/tests/test_reservations.py), [payment recovery tests](backend/tests/test_payments.py) and [interview guide](docs/interview-preparation.md).
+
+## Relay booking notifications
+
+After both projects' local setup, start the updated Relay API **before** starting
+the publisher. Older Relay builds ignore the caller's event UUID. From SeatFlow
+with PostgreSQL running, register one local receiver and run a simulated booking.
+
+```sh
+(cd ../Relay && docker compose up --build -d --wait --wait-timeout 90)
+docker compose up -d db
+backend/.venv/bin/python -m alembic upgrade head
+export RELAY_API_URL=http://127.0.0.1:8001
+export RELAY_ENDPOINT_ID=$(curl -fsS --max-time 5 "$RELAY_API_URL/api/v1/endpoints" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"SeatFlow","url":"http://demo-receiver:9000/bookings"}' | \
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+RUN_RELAY_DEMO=1 backend/.venv/bin/python -m pytest -q -s backend/tests/test_payments.py::test_relay_demo
+```
+
+The test uses a temporary SeatFlow schema, a mocked Stripe SDK and a signed
+fixture. It retries an unavailable local connection, repeats publication and
+checks Relay's delivery history for 503 then 200. The Relay event remains
+visible in **Events** and **Deliveries** at http://localhost:5174 after starting
+`npm --prefix ../Relay/frontend run dev`. Reuse the endpoint UUID for later runs.
+
+For ongoing delivery, set the two exported values in SeatFlow's local `.env`
+and run `backend/.venv/bin/python -m backend.outbox` alongside the API.
+New paid bookings always queue in the settlement transaction, even when the
+publisher is stopped. Existing bookings are untouched. The publisher retries
+until acknowledged with delays from 2 to 256 seconds. Keep the endpoint stable
+across retries. Check configuration if HTTP 409 or 422 persists. Relay handles
+downstream retries and replay after acceptance.

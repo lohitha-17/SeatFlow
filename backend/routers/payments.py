@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.dependencies import get_current_user
 from backend.models.event import Event
-from backend.models.payment import Booking, Payment
+from backend.models.payment import Booking, BookingOutbox, Payment
 from backend.models.reservation import Reservation
 from backend.models.user import User
 
@@ -183,6 +183,14 @@ def settle(db, payment, obj, *, allow_refund=True):
         for seat in seats:
             seat.booking_id = booking.id
         payment.status = "paid"
+        db.add(BookingOutbox(booking_id=booking.id, payload={
+            "booking_id": str(booking.id),
+            "event_id": payment.event_id,
+            "seats": payment.seats,
+            "amount_cents": payment.amount_cents,
+            "currency": "usd",
+            "confirmed_at": booking.confirmed_at.isoformat(),
+        }))
     elif allow_refund:
         payment.intent_id = obj["payment_intent"]
         # A delayed success may arrive after another customer took the seats.

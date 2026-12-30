@@ -2,18 +2,22 @@
 import hashlib
 import hmac
 import json
+import os
+import socket
 import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
+import httpx
 import pytest
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 from stripe.params.checkout import SessionCreateParams
 
-from backend.models.payment import Booking, Payment
+from backend.models.payment import Booking, BookingOutbox, Payment
+from backend.outbox import configuration, publish_one
 from backend.models.reservation import Reservation
 from backend.routers import payments
 
@@ -117,6 +121,8 @@ def test_late_success_refunds_once_without_touching_new_owner(order):
     o.refunds.create.assert_called_once()
     assert o.status()["status"] == "refunded"
     assert not o.status()["booking_id"]
+    with Session(o.engine) as db:
+        assert db.scalar(select(BookingOutbox)) is None
     assert o.client.get("/events/1/seats").json()["held"] == ["A1"]
 
 
@@ -277,4 +283,91 @@ def test_recovery_racing_webhook(completed):
     assert o.status()["booking_id"] == responses[0].json()["booking_id"]
     with Session(o.engine) as db:
         assert len(db.scalars(select(Booking)).all()) == 1
+        assert db.scalars(select(BookingOutbox)).one().booking_id == db.scalar(select(Booking.id))
     o.refunds.create.assert_not_called()
+
+
+def test_outbox_retries_same_safe_payload(order):
+    assert order.start().status_code == 200
+    assert order.send().status_code == order.send().status_code == 200
+    sessions = sessionmaker(bind=order.engine)
+    endpoint = str(uuid4())
+    requests = []
+
+    def relay(request):
+        requests.append(json.loads(request.content))
+        if len(requests) == 1:
+            raise httpx.ReadTimeout("lost response")
+        return httpx.Response(202, json={"id": requests[-1]["id"]})
+
+    with httpx.Client(base_url="http://localhost", transport=httpx.MockTransport(relay)) as client:
+        assert publish_one(client, endpoint, sessions)
+        assert not publish_one(client, endpoint, sessions)
+        with sessions.begin() as db:
+            row = db.scalars(select(BookingOutbox)).one()
+            booking = db.get(Booking, row.booking_id)
+            assert row.published_at is None and row.attempts == 1
+            assert requests[0] == {
+                "id": str(row.id), "event_type": "booking.confirmed", "endpoint_ids": [endpoint],
+                "payload": {"booking_id": str(booking.id), "event_id": 1, "seats": ["A1", "A2"],
+                            "amount_cents": order.hold["amount_cents"], "currency": "usd",
+                            "confirmed_at": booking.confirmed_at.isoformat()},
+            }
+            row.next_attempt_at = func.now()
+        assert publish_one(client, endpoint, sessions)
+        assert not publish_one(client, endpoint, sessions)
+        assert requests[0] == requests[1]
+        with sessions() as db:
+            assert db.scalar(select(BookingOutbox.published_at)) is not None
+
+
+@pytest.mark.skipif(os.getenv("RUN_RELAY_DEMO") != "1", reason="requires local Relay stack")
+def test_relay_demo(order):
+    """Exercise the normal signed fixture, publisher and live local worker."""
+    base, endpoint = configuration()
+    assert httpx.URL(base).host in {"localhost", "127.0.0.1", "::1"}
+    sessions = sessionmaker(bind=order.engine)
+    assert order.start().status_code == 200
+    assert order.send().status_code == 200
+    with sessions() as db:
+        row = db.scalars(select(BookingOutbox)).one()
+        event_id = str(row.id)
+        body = {"id": event_id, "event_type": "booking.confirmed",
+                "endpoint_ids": [endpoint], "payload": row.payload}
+
+    # Point the first attempt at an unavailable local port without stopping Relay.
+    with socket.socket() as unavailable:
+        unavailable.bind(("127.0.0.1", 0))
+        url = f"http://127.0.0.1:{unavailable.getsockname()[1]}"
+        with httpx.Client(base_url=url, timeout=1, trust_env=False) as offline:
+            assert publish_one(offline, endpoint, sessions)
+    with sessions() as db:
+        assert db.scalar(select(BookingOutbox.published_at)) is None
+
+    with httpx.Client(base_url=base, timeout=5, trust_env=False) as client:
+        deadline = time.monotonic() + 35
+        while not publish_one(client, endpoint, sessions):
+            assert time.monotonic() < deadline
+            time.sleep(0.25)
+        with sessions() as db:
+            assert db.scalar(select(BookingOutbox.published_at)) is not None
+        path = "/api/v1/events"
+        assert client.post(path, json=body).raise_for_status().json()["id"] == event_id
+        replayed = False
+        while time.monotonic() < deadline:
+            delivery, = client.get(f"{path}/{event_id}/deliveries").raise_for_status().json()
+            url = "/api/v1/deliveries/" + delivery["id"]
+            if delivery["status"] == "succeeded":
+                attempts = client.get(url + "/attempts").raise_for_status().json()
+                assert [a["response_status"] for a in attempts] == [503, 200]
+                dashboard = client.get("/api/v1/deliveries", params={"search": "booking.confirmed"})
+                assert any(d["id"] == delivery["id"] and d["event_type"] == "booking.confirmed"
+                           for d in dashboard.raise_for_status().json())
+                print(f"booking.confirmed {event_id} delivered, manual replay={replayed}")
+                return
+            if delivery["status"] == "failed":
+                assert not replayed
+                client.post(url + "/replay").raise_for_status()
+                replayed = True
+            time.sleep(0.5)
+        pytest.fail("Relay delivery timed out")
